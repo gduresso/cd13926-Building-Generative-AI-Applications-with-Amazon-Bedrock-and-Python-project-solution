@@ -1,2 +1,2 @@
-boto3
-streamlit
+boto3>=1.37,<2
+streamlit>=1.45,<2

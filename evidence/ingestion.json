@@ -1,0 +1,14 @@
+{
+    "Status": "COMPLETE",
+    "Id": "O0SEXBAYJB",
+    "Statistics": {
+        "numberOfDocumentsScanned": 5,
+        "numberOfMetadataDocumentsScanned": 0,
+        "numberOfNewDocumentsIndexed": 5,
+        "numberOfModifiedDocumentsIndexed": 0,
+        "numberOfMetadataDocumentsModified": 0,
+        "numberOfDocumentsDeleted": 0,
+        "numberOfDocumentsFailed": 0,
+        "numberOfDocumentsSkipped": 0
+    }
+}

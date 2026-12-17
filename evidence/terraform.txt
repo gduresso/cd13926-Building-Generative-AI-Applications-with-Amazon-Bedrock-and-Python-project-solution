@@ -1,0 +1,31 @@
+module.s3_bucket.aws_s3_bucket.this[0]: Creation complete after 1s [id=bedrock-kb-[account]-us-east-1]
+module.s3_bucket.aws_s3_bucket_server_side_encryption_configuration.this[0]: Creation complete after 0s [id=bedrock-kb-[account]-us-east-1]
+module.s3_bucket.aws_s3_bucket_versioning.this[0]: Creation complete after 1s [id=bedrock-kb-[account]-us-east-1]
+module.vpc.aws_vpc.this[0]: Creation complete after 12s [id=vpc-00403f821c55b867a]
+module.vpc.aws_default_route_table.default[0]: Creation complete after 0s [id=rtb-0eaddb4fc3173cc31]
+module.vpc.aws_route_table.private[1]: Creation complete after 1s [id=rtb-09a7624dbad4713ea]
+module.vpc.aws_route_table.private[2]: Creation complete after 1s [id=rtb-0decc235a02754903]
+module.vpc.aws_route_table.private[0]: Creation complete after 1s [id=rtb-0e75f19c541ec03ad]
+module.vpc.aws_subnet.private[0]: Creation complete after 1s [id=subnet-0cbd5f72c86184c10]
+module.vpc.aws_subnet.private[2]: Creation complete after 1s [id=subnet-03d0207dead9244ea]
+module.vpc.aws_subnet.private[1]: Creation complete after 1s [id=subnet-0d94470f2304b91e5]
+module.vpc.aws_default_network_acl.this[0]: Creation complete after 1s [id=acl-03683d373d12ecbfb]
+module.vpc.aws_route_table_association.private[0]: Creation complete after 0s [id=rtbassoc-0481a33c9b32a9b78]
+module.vpc.aws_route_table_association.private[2]: Creation complete after 0s [id=rtbassoc-04f3e331ac96d7847]
+module.vpc.aws_route_table_association.private[1]: Creation complete after 0s [id=rtbassoc-0f8454738b02edf4a]
+module.vpc.aws_default_security_group.this[0]: Creation complete after 1s [id=sg-05677f80430fd9541]
+module.aurora_serverless.aws_security_group.aurora_sg: Creation complete after 2s [id=sg-074facc16bf5c026c]
+module.aurora_serverless.aws_db_subnet_group.aurora: Creation complete after 2s [id=my-aurora-serverless-subnet-group]
+module.aurora_serverless.aws_rds_cluster.aurora_serverless: Creation complete after 32s [id=my-aurora-serverless]
+module.aurora_serverless.aws_rds_cluster_instance.aurora_instance: Creation complete after 7m7s [id=tf-20261217055606119500000004]
+Imported existing S3 public access block after lab denied PutPublicAccessBlock
+module.s3_bucket.aws_s3_bucket_ownership_controls.this[0]: Creation complete after 0s [id=bedrock-kb-[account]-us-east-1]
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+module.bedrock_kb.aws_iam_role.bedrock_kb_role: Creation complete after 0s [id=my-bedrock-kb-role]
+module.bedrock_kb.aws_iam_role_policy.access: Creation complete after 0s [id=my-bedrock-kb-role:terraform-20261217060404098200000001]
+module.bedrock_kb.time_sleep.wait_10_seconds: Creation complete after 10s [id=2026-12-17T06:04:14Z]
+module.bedrock_kb.aws_bedrockagent_knowledge_base.main: Creation complete after 3s [id=ZOBNX0GS8H]
+module.bedrock_kb.aws_bedrockagent_data_source.s3_bedrock_bucket: Creation complete after 1s [id=ERRJGUAORS,ZOBNX0GS8H]
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+.tools/stack1-final.log:No changes. Your infrastructure matches the configuration.
+.tools/stack2-final.log:No changes. Your infrastructure matches the configuration.

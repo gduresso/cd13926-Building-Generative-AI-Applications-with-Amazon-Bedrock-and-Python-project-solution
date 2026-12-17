@@ -6,3 +6,4 @@ output "bedrock_knowledge_base_id" {
 output "bedrock_knowledge_base_arn" {
   value = module.bedrock_kb.arn
 }
+output "source_id" { value = module.bedrock_kb.source_id }

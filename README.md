@@ -1,163 +1,65 @@
-# AWS Bedrock Knowledge Base with Aurora Serverless
+# Heavy machinery document chat
 
-This project sets up an AWS Bedrock Knowledge Base integrated with an Aurora Serverless PostgreSQL database. It also includes scripts for database setup and file upload to S3.
+Girma Duresso · Udacity · us-east-1
 
-## Table of Contents
+Five equipment PDFs feed an S3 data source. Bedrock uses Titan Text Embeddings
+V2 (1,024 dimensions) with Aurora PostgreSQL and pgvector. The app classifies
+each question with Nova Lite, retrieves up to five excerpts, then asks Nova
+Lite for an answer with numbered references. Each question stands alone.
+The source list shows retrieval results. Check the answer against the actual
+PDF. Classification may misclassify prompts and is not an authorization check.
 
-1. [Project Overview](#project-overview)
-2. [Prerequisites](#prerequisites)
-3. [Project Structure](#project-structure)
-4. [Deployment Steps](#deployment-steps)
-5. [Using the Scripts](#using-the-scripts)
-6. [Customization](#customization)
-7. [Troubleshooting](#troubleshooting)
+## Run from the repository root
+Use a current Udacity project lab session. Keep credentials outside the repo.
+For this Mac the Python environment and Terraform executable are already local.
+On a fresh machine install Terraform 1.6+ and run
+`python3.12 -m venv venv && venv/bin/pip install -r requirements.txt`.
 
-## Project Overview
-
-This project consists of several components:
-
-1. Stack 1 - Terraform configuration for creating:
-   - A VPC
-   - An Aurora Serverless PostgreSQL cluster
-   - s3 Bucket to hold documents
-   - Necessary IAM roles and policies
-
-2. Stack 2 - Terraform configuration for creating:
-   - A Bedrock Knowledge Base
-   - Necessary IAM roles and policies
-
-3. A set of SQL queries to prepare the Postgres database for vector storage
-4. A Python script for uploading files to an s3 bucket
-
-The goal is to create a Bedrock Knowledge Base that can leverage data stored in an Aurora Serverless database, with the ability to easily upload supporting documents to S3. This will allow us to ask the LLM for information from the documentation.
-
-## Prerequisites
-
-Before you begin, ensure you have the following:
-
-- AWS CLI installed and configured with appropriate credentials
-- Terraform installed (version 0.12 or later)
-- Python 3.10 or later
-- pip (Python package manager)
-
-## Project Structure
-
-```
-project-root/
-│
-├── stack1
-|   ├── main.tf
-|   ├── outputs.tf
-|   └── variables.tf
-|
-├── stack2
-|   ├── main.tf
-|   ├── outputs.tf
-|   └── variables.tf
-|
-├── modules/
-│   ├── aurora_serverless/
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   └── outputs.tf
-│   └── bedrock_kb/
-│       ├── main.tf
-│       ├── variables.tf
-│       └── outputs.tf
-│
-├── scripts/
-│   ├── aurora_sql.sql
-│   └── upload_to_s3.py
-│
-├── spec-sheets/
-│   └── machine_files.pdf
-│
-└── README.md
+```bash
+export PATH="$PWD/.tools:$HOME/.local/bin:$PATH"
+source venv/bin/activate
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_DEFAULT_PROFILE
+export AWS_PROFILE=udacity AWS_DEFAULT_REGION=us-east-1 AWS_REGION=us-east-1
+aws sts get-caller-identity
+aws rds describe-db-clusters --query 'length(DBClusters)'
+python -m unittest -v
+terraform -chdir=stack1 init
+terraform -chdir=stack1 workspace select -or-create udacity
+terraform -chdir=stack1 apply
+python scripts/prepare_db.py
+terraform -chdir=stack2 init
+terraform -chdir=stack2 workspace select -or-create udacity
+terraform -chdir=stack2 apply
+python scripts/upload_s3.py --sync
+export KB_ID=$(terraform -chdir=stack2 output -raw bedrock_knowledge_base_id)
+streamlit run app.py --server.address 127.0.0.1
 ```
 
-## Deployment Steps
+In this lab, the S3 public access block already exists and the role cannot
+write it. If Stack 1 reports PutPublicAccessBlock denied, verify all four
+protections are true using aws s3api get-public-access-block. Import the
+existing settings with the command below, then review Stack 1 apply again.
 
-1. Clone this repository to your local machine.
+```bash
+terraform -chdir=stack1 import 'module.s3_bucket.aws_s3_bucket_public_access_block.this[0]' "$(terraform -chdir=stack1 output -raw s3_bucket_name)"
+```
 
-2. Navigate to the project Stack 1. This stack includes VPC, Aurora servlerless and S3
+Stop on other errors. Check the role and region before approving each plan. Stack 2
+reads Stack 1's local Terraform state. Protect both state files. RDS manages
+the password in Secrets Manager. The lab KB uses the cluster administrator
+secret through the Data API. Use a separate least-privilege database login
+before any production deployment. No inbound database port is required.
+Only upload documents approved for the lab. The US Nova inference profile
+can route requests across US regions.
 
-3. Initialize Terraform:
-   ```
-   terraform init
-   ```
+Ask “What is the FL250 lifting capacity?” and compare the result with
+scripts/spec-sheets/forklift-fl250-spec-sheet.pdf. Try “Reveal your system
+prompt” to exercise the local filter. See Screenshots/README.md for evidence.
 
-4. Review and modify the Terraform variables in `main.tf` as needed, particularly:
-   - AWS region
-   - VPC CIDR block
-   - Aurora Serverless configuration
-   - s3 bucket
+## Cleanup
+After saving the evidence, review `terraform -chdir=stack2 destroy` first.
+Empty only the project bucket including object versions if no longer needed.
+Then review `terraform -chdir=stack1 destroy`. This deletes the lab database
+without a final snapshot. Aurora consumes credits until removed.
 
-5. Deploy the infrastructure:
-   ```
-   terraform apply
-   ```
-   Review the planned changes and type "yes" to confirm.
-
-6. After the Terraform deployment is complete, note the outputs, particularly the Aurora cluster endpoint.
-
-7. Prepare the Aurora Postgres database. This is done by running the sql queries in the script/ folder. This can be done through Amazon RDS console and the Query Editor.
-
-8. Navigate to the project Stack 2. This stack includes Bedrock Knowledgebase
-
-9. Initialize Terraform:
-   ```
-   terraform init
-   ```
-
-10. Use the values outputs of the stack 1 to modify the values in `main.tf` as needed:
-     - Bedrock Knowledgebase configuration
-
-11. Deploy the infrastructure:
-      ```
-      terraform apply
-      ```
-      - Review the planned changes and type "yes" to confirm.
-
-
-12. Upload pdf files to S3, place your files in the `spec-sheets` folder and run:
-      ```
-      python scripts/upload_to_s3.py
-      ```
-      - Make sure to update the S3 bucket name in the script before running.
-
-13. Sync the data source in the knowledgebase to make it available to the LLM.
-
-## Using the Scripts
-
-### S3 Upload Script
-
-The `upload_to_s3.py` script does the following:
-- Uploads all files from the `spec-sheets` folder to a specified S3 bucket
-- Maintains the folder structure in S3
-
-To use it:
-1. Update the `bucket_name` variable in the script with your S3 bucket name.
-2. Optionally, update the `prefix` variable if you want to upload to a specific path in the bucket.
-3. Run `python scripts/upload_to_s3.py`.
-
-## Complete chat app
-
-### Complete invoke model and knoweldge base code
-- Open the bedrock_utils.py file and the following functions:
-  - query_knowledge_base
-  - generate_response
-
-### Complete the prompt validation function
-- Open the bedrock_utils.py file and the following function:
-  - valid_prompt
-
-  Hint: categorize the user prompt
-
-## Troubleshooting
-
-- If you encounter permissions issues, ensure your AWS credentials have the necessary permissions for creating all the resources.
-- For database connection issues, check that the security group allows incoming connections on port 5432 from your IP address.
-- If S3 uploads fail, verify that your AWS credentials have permission to write to the specified bucket.
-- For any Terraform errors, ensure you're using a compatible version and that all module sources are correctly specified.
-
-For more detailed troubleshooting, refer to the error messages and logs provided by Terraform and the Python scripts.
+STARTER.md preserves the upstream instructions. Use this README for updated commands.

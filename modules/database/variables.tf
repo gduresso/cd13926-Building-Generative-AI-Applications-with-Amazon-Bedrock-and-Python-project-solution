@@ -6,7 +6,7 @@ variable "cluster_identifier" {
 variable "engine_version" {
   description = "The engine version to use"
   type        = string
-  default     = "15.4"
+  default     = null
 }
 
 variable "database_name" {
@@ -71,10 +71,4 @@ variable "vpc_id" {
 variable "subnet_ids" {
   description = "List of subnet IDs to use for the Aurora cluster"
   type        = list(string)
-}
-
-variable "allowed_cidr_blocks" {
-  description = "The CIDR blocks allowed to access the cluster"
-  type        = list(string)
-  default     = ["0.0.0.0/0"]
 }

@@ -1,40 +1,52 @@
-import os
+"""Upload the provided PDF corpus and optionally wait for ingestion."""
+from pathlib import Path
+import argparse
+import subprocess
+import time
 import boto3
-from botocore.exceptions import ClientError
 
-def upload_files_to_s3(folder_path, bucket_name, prefix=""):
-    # Initialize S3 client
-    s3_client = boto3.client('s3')
+ROOT = Path(__file__).resolve().parents[1]
 
-    # Check if the folder exists
-    if not os.path.exists(folder_path):
-        print(f"Error: The folder '{folder_path}' does not exist.")
-        return
 
-    # Walk through the directory
-    for root, dirs, files in os.walk(folder_path):
-        for filename in files:
-            local_path = os.path.join(root, filename)
-            
-            # Calculate relative path for S3 key
-            relative_path = os.path.relpath(local_path, folder_path)
-            s3_key = os.path.join(prefix, relative_path).replace("\\", "/")
+def output(stack, name):
+    return subprocess.check_output(
+        ["terraform", f"-chdir={ROOT / stack}", "output", "-raw", name], text=True
+    ).strip()
 
-            try:
-                # Upload the file to S3
-                s3_client.upload_file(local_path, bucket_name, s3_key)
-                print(f"Successfully uploaded {relative_path} to {bucket_name}/{s3_key}")
-            except ClientError as e:
-                print(f"Error uploading {relative_path}: {e}")
+
+def upload():
+    bucket = output("stack1", "s3_bucket_name")
+    folder = ROOT / "scripts/spec-sheets"
+    files = sorted(folder.rglob("*.pdf"))
+    if not files:
+        raise SystemExit("No PDFs found")
+    s3 = boto3.client("s3", region_name="us-east-1")
+    for path in files:
+        key = "spec-sheets/" + path.relative_to(folder).as_posix()
+        s3.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": "application/pdf"})
+        print("Uploaded", key)
+
+
+def sync():
+    agent = boto3.client("bedrock-agent", region_name="us-east-1")
+    ids = dict(knowledgeBaseId=output("stack2", "bedrock_knowledge_base_id"),
+               dataSourceId=output("stack2", "source_id"))
+    job = agent.start_ingestion_job(**ids)["ingestionJob"]
+    for _ in range(120):
+        print(job["ingestionJobId"], job["status"], job.get("statistics", {}))
+        if job["status"] == "COMPLETE" and not job["statistics"]["numberOfDocumentsFailed"]:
+            return
+        if job["status"] in ("FAILED", "STOPPED", "COMPLETE"):
+            raise SystemExit(job.get("failureReasons") or "Document ingestion failed")
+        time.sleep(10)
+        job = agent.get_ingestion_job(**ids, ingestionJobId=job["ingestionJobId"])["ingestionJob"]
+    raise SystemExit("Check the running ingestion job in Bedrock.")
+
 
 if __name__ == "__main__":
-    # Folder path
-    folder_path = "spec-sheets"
-    
-    # S3 bucket name
-    bucket_name = "bedrock-kb-975050171524"  # Replace with your actual bucket name
-    
-    # S3 prefix (optional)
-    prefix = "spec-sheets" 
-    
-    upload_files_to_s3(folder_path, bucket_name, prefix)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sync", action="store_true")
+    args = parser.parse_args()
+    upload()
+    if args.sync:
+        sync()

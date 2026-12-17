@@ -1,5 +1,5 @@
 provider "aws" {
-  region = "us-west-2"  # Change this to your desired region
+  region = "us-east-1" # Change this to your desired region
 }
 
 module "vpc" {
@@ -9,13 +9,10 @@ module "vpc" {
   name = "bedrock-poc-vpc"
   cidr = "10.0.0.0/16"
 
-  azs             = ["us-west-2a", "us-west-2b", "us-west-2c"]
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
-
-  enable_nat_gateway = true
-  single_nat_gateway = true
-
+  azs                  = ["us-east-1a", "us-east-1b", "us-east-1c"]
+  private_subnets      = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+  enable_nat_gateway   = false
+  create_igw           = false
   enable_dns_hostnames = true
   enable_dns_support   = true
 
@@ -29,34 +26,31 @@ module "aurora_serverless" {
   source = "../modules/database"
 
   cluster_identifier = "my-aurora-serverless"
-  vpc_id             = module.vpc.vpc_id 
+  vpc_id             = module.vpc.vpc_id
   subnet_ids         = module.vpc.private_subnets
 
   # Optionally override other defaults
-  database_name    = "myapp"
-  master_username  = "dbadmin"
-  max_capacity     = 1
-  min_capacity     = 0.5
-  allowed_cidr_blocks = ["10.0.0.0/16"]   
+  database_name   = "myapp"
+  master_username = "dbadmin"
+  max_capacity    = 1
+  min_capacity    = 0.5
+
 }
 
 data "aws_caller_identity" "current" {}
 
 locals {
-  bucket_name = "bedrock-kb-${data.aws_caller_identity.current.account_id}"
+  bucket_name = "bedrock-kb-${data.aws_caller_identity.current.account_id}-us-east-1"
 }
 
 module "s3_bucket" {
   source  = "terraform-aws-modules/s3-bucket/aws"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
-  bucket = local.bucket_name
-  acl    = "private"
-  force_destroy = true
-
+  bucket                   = local.bucket_name
+  force_destroy            = false
+  object_ownership         = "BucketOwnerEnforced"
   control_object_ownership = true
-  object_ownership         = "BucketOwnerPreferred"
-
   versioning = {
     enabled = true
   }

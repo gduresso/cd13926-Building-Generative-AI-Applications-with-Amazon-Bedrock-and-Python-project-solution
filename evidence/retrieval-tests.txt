@@ -1,0 +1,14 @@
+test_empty (test_chat.ChatTests.test_empty) ... ok
+test_filter (test_chat.ChatTests.test_filter) ... ok
+test_grounded (test_chat.ChatTests.test_grounded) ... ok
+test_reject_injection (test_chat.ChatTests.test_reject_injection) ... ok
+test_invalid_id_and_service_errors (test_chat.RetrievalTests.test_invalid_id_and_service_errors) ... ok
+test_invalid_profile_during_client_setup (test_chat.RetrievalTests.test_invalid_profile_during_client_setup) ... ok
+test_missing_credentials (test_chat.RetrievalTests.test_missing_credentials) ... ok
+test_network_failure_skips_generation (test_chat.RetrievalTests.test_network_failure_skips_generation) ... ok
+test_success_preserves_sources_and_skips_blank_text (test_chat.RetrievalTests.test_success_preserves_sources_and_skips_blank_text) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK

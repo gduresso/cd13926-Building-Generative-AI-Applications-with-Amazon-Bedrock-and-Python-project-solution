@@ -1,8 +1,12 @@
 """Bedrock calls use the current AWS credential chain. Never log prompt bodies."""
 import boto3
 import json
+import logging
 import re
 from functools import lru_cache
+from botocore.exceptions import BotoCoreError, ClientError
+
+logger = logging.getLogger(__name__)
 
 REGION = "us-east-1"
 MODEL = "us.amazon.nova-lite-v1:0"
@@ -47,11 +51,24 @@ def valid_prompt(prompt, model_id=MODEL):
 
 
 def query_knowledge_base(query, kb_id):
-    result = client("bedrock-agent-runtime").retrieve(
-        knowledgeBaseId=kb_id, retrievalQuery={"text": query},
-        retrievalConfiguration={"vectorSearchConfiguration": {"numberOfResults": 5}},
-    )
-    return [item for item in result["retrievalResults"]
+    """Return matching text passages, or an empty list if retrieval fails."""
+    try:
+        result = client("bedrock-agent-runtime").retrieve(
+            knowledgeBaseId=kb_id,
+            retrievalQuery={"text": query},
+            retrievalConfiguration={
+                "vectorSearchConfiguration": {"numberOfResults": 5}
+            },
+        )
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "ClientError")
+        logger.warning("Bedrock retrieval failed (%s)", code)
+        return []
+    except BotoCoreError as exc:
+        logger.warning("Bedrock retrieval failed (%s)", type(exc).__name__)
+        return []
+
+    return [item for item in result.get("retrievalResults", [])
             if item.get("content", {}).get("text", "").strip()]
 
 
